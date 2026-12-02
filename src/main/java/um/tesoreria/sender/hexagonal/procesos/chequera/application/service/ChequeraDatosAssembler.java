@@ -78,7 +78,8 @@ public class ChequeraDatosAssembler {
             return personaDatosService.obtenerCarrera(legajo.getFacultadId(), legajo.getPlanId(), legajo.getCarreraId());
         } catch (Exception e) {
             log.error("Sin datos de carrera {}: {}", legajo.getCarreraId(), e.getMessage());
-            return new Carrera();
+            // Sin carrera no se bloquea el comprobante: el PDF omite la línea.
+            return null;
         }
     }
 
