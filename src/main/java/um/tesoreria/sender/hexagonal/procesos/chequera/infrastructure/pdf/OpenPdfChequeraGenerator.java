@@ -297,10 +297,11 @@ public class OpenPdfChequeraGenerator implements ChequeraPdfGenerator {
         document.add(paragraph);
 
         List<Dato> izquierda = new ArrayList<>();
-        izquierda.add(new Dato("Alumno",
-                persona.getApellido() + ", " + persona.getNombre() + "  (" + persona.getPersonaId() + ")", 11.5f));
-        if (facultadId != FACULTAD_SIN_CARRERA_ID && carrera != null) {
-            izquierda.add(new Dato("Carrera", carrera.getNombre(), 10.5f));
+        izquierda.add(new Dato("Alumno", nombreAlumno(persona), 11.5f));
+        // La carrera puede faltar (preuniversitarios, alumnos sin legajo): simplemente no se detalla.
+        String nombreCarrera = carrera == null ? null : carrera.getNombre();
+        if (facultadId != FACULTAD_SIN_CARRERA_ID && nombreCarrera != null && !nombreCarrera.isBlank()) {
+            izquierda.add(new Dato("Carrera", nombreCarrera, 10.5f));
         }
         izquierda.add(new Dato("Medio de pago", tipoImpresion, 10.5f));
 
@@ -311,6 +312,29 @@ public class OpenPdfChequeraGenerator implements ChequeraPdfGenerator {
                 String.format("%02d%03d%05d", facultadId, tipoChequeraId, chequeraSerieId), 13));
 
         agregarFicha(document, izquierda, derecha);
+    }
+
+    /**
+     * Nombre del alumno tal como va en el PDF. Sin apellido ni nombre no se inventa nada: se
+     * imprime {@code —} para no romper el documento por datos incompletos.
+     */
+    private static String nombreAlumno(um.tesoreria.sender.hexagonal.shared.domain.model.Persona persona) {
+        if (persona == null) {
+            return "—";
+        }
+        String apellido = persona.getApellido() == null ? "" : persona.getApellido().trim();
+        String nombre = persona.getNombre() == null ? "" : persona.getNombre().trim();
+        String base;
+        if (!apellido.isEmpty() && !nombre.isEmpty()) {
+            base = apellido + ", " + nombre;
+        } else if (!apellido.isEmpty()) {
+            base = apellido;
+        } else if (!nombre.isEmpty()) {
+            base = nombre;
+        } else {
+            return "—";
+        }
+        return persona.getPersonaId() == null ? base : base + "  (" + persona.getPersonaId() + ")";
     }
 
     private void agregarFicha(Document document, List<Dato> izquierda, List<Dato> derecha)
@@ -334,7 +358,8 @@ public class OpenPdfChequeraGenerator implements ChequeraPdfGenerator {
         cell.setBackgroundColor(GRIS_FONDO);
         cell.setPadding(7);
         cell.setPaddingLeft(12);
-        if (dato != null) {
+        // Un dato sin valor no se imprime: evita el NPE de Chunk(null) en cualquier campo opcional.
+        if (dato != null && dato.valor() != null && !dato.valor().isBlank()) {
             Paragraph p = new Paragraph();
             p.add(new Chunk(dato.etiqueta().toUpperCase(LOCALE_AR), fuente(7, Font.BOLD, GRIS_TEXTO)));
             p.add(Chunk.NEWLINE);
