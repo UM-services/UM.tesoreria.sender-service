@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.9.1] - 2026-12-02
+
+### Fixed
+- El PDF de chequera, reemplazo y cuota ya no se genera vacío cuando el alumno no tiene carrera (preuniversitarios, alumnos sin legajo): `ChequeraDatosAssembler.obtenerCarrera` devuelve `null` en lugar de una `Carrera` vacía y `OpenPdfChequeraGenerator.agregarInfoComun` omite la línea `Carrera` cuando no hay nombre ([ChequeraDatosAssembler.java], [OpenPdfChequeraGenerator.java])
+- El nombre del alumno se compone sin `NullPointerException`: `OpenPdfChequeraGenerator.nombreAlumno` tolera persona, apellido, nombre o `personaId` nulos, arma el texto con los datos disponibles e imprime `—` cuando no hay ninguno ([OpenPdfChequeraGenerator.java])
+- Las celdas de la ficha del alumno omiten los datos sin valor (`null` o en blanco) en lugar de intentar construir un `Chunk(null)` ([OpenPdfChequeraGenerator.java])
+- Tests `laChequeraSeRenderizaSinCarrera` y `laChequeraSeRenderizaConCarrera` en `OpenPdfChequeraGeneratorTest` ([OpenPdfChequeraGeneratorTest.java])
+
 ## [2.9.0] - 2026-11-26
 
 ### Added
