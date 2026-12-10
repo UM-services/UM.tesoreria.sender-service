@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.9.2] - 2026-12-10
+
+### Fixed
+- El PDF de chequera, reemplazo y cuota resuelve la `LectivoAlternativa` filtrando también por el `alternativaId` de la serie, en lugar de tomar la primera del producto: cuando el alumno tiene más de una alternativa para el mismo producto ya no se imprime el título y las cuotas de otra alternativa ([OpenPdfChequeraGenerator.java])
+- Las series legacy con `alternativaId` nulo o `0` se informan como `—` en el PDF (`agregarInfoComun`) y en el HTML del correo (`ChequeraEmailComposer.pie`), en lugar de mostrar `0` como si fuera la alternativa de pago elegida ([OpenPdfChequeraGenerator.java], [ChequeraEmailComposer.java])
+
 ## [2.9.1] - 2026-12-02
 
 ### Fixed

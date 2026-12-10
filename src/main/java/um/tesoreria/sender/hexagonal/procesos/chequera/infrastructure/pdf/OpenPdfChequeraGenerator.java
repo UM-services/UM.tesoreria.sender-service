@@ -307,11 +307,19 @@ public class OpenPdfChequeraGenerator implements ChequeraPdfGenerator {
 
         List<Dato> derecha = new ArrayList<>();
         derecha.add(new Dato(chequeraLabel, Objects.requireNonNull(chequeraSerieId).toString(), 11.5f));
-        derecha.add(new Dato("Alternativa", String.valueOf(alternativaId), 11.5f));
+        derecha.add(new Dato("Alternativa", alternativaVisible(alternativaId), 11.5f));
         derecha.add(new Dato("Código de Pago Electrónico",
                 String.format("%02d%03d%05d", facultadId, tipoChequeraId, chequeraSerieId), 13));
 
         agregarFicha(document, izquierda, derecha);
+    }
+
+    /**
+     * El legacy dejó series con alternativa 0 (sin alternativa). Mostrar "0" en el comprobante
+     * hace que el alumno crea que esa es la alternativa de pago: se informa "—".
+     */
+    private static String alternativaVisible(Integer alternativaId) {
+        return alternativaId == null || alternativaId == 0 ? "—" : String.valueOf(alternativaId);
     }
 
     /**
@@ -417,7 +425,8 @@ public class OpenPdfChequeraGenerator implements ChequeraPdfGenerator {
     private LectivoAlternativa buscarAlternativa(List<LectivoAlternativa> alternativas, Integer productoId,
                                                  ChequeraSerie serie) {
         LectivoAlternativa alternativa = alternativas == null ? null : alternativas.stream()
-                .filter(a -> Objects.equals(a.getProductoId(), productoId))
+                .filter(a -> Objects.equals(a.getProductoId(), productoId)
+                        && Objects.equals(a.getAlternativaId(), serie.getAlternativaId()))
                 .findFirst()
                 .orElse(null);
         if (alternativa == null) {
@@ -430,7 +439,8 @@ public class OpenPdfChequeraGenerator implements ChequeraPdfGenerator {
     private LectivoAlternativa buscarAlternativaReemplazo(List<LectivoAlternativa> alternativas, Integer productoId,
                                                           ChequeraSerieReemplazo serie) {
         LectivoAlternativa alternativa = alternativas == null ? null : alternativas.stream()
-                .filter(a -> Objects.equals(a.getProductoId(), productoId))
+                .filter(a -> Objects.equals(a.getProductoId(), productoId)
+                        && Objects.equals(a.getAlternativaId(), serie.getAlternativaId()))
                 .findFirst()
                 .orElse(null);
         if (alternativa == null) {
