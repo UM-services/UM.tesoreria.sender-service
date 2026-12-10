@@ -111,6 +111,11 @@ public class ChequeraEmailComposer {
                 + "</tr>";
     }
 
+    /** Las series legacy con alternativa 0 no deben informar "0": no tienen alternativa elegida. */
+    private static String alternativaVisible(Integer alternativaId) {
+        return alternativaId == null || alternativaId == 0 ? "—" : String.valueOf(alternativaId);
+    }
+
     private String pie(String facultadNombre, String tipoChequeraNombre, String geograficaNombre,
                        String lectivoNombre, String arancelTipoDescripcion, Integer alternativaId) {
         return "</table>" +
@@ -126,7 +131,7 @@ public class ChequeraEmailComposer {
                 "<br/>" +
                 "<p>Tipo de Arancel: <strong>" + arancelTipoDescripcion + "</strong></p>" +
                 "<br/>" +
-                "<p>Alternativa: <strong>" + alternativaId + "</strong></p>" +
+                "<p>Alternativa: <strong>" + alternativaVisible(alternativaId) + "</strong></p>" +
                 "</div>" +
                 "<div class='info-logo'>" +
                 "<img src='cid:logoImage' alt='Logo'/>" +
