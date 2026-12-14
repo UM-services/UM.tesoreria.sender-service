@@ -103,7 +103,7 @@ public class ChequeraKafkaConfig {
     }
 
     private <T> ErrorHandlingDeserializer<T> errorHandlingDeserializer(Class<T> tipo) {
-        JsonMapper objectMapper = JsonMapper.builder()
+        JsonMapper objectMapper = JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
                 .findAndAddModules()
                 .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
                 .build();

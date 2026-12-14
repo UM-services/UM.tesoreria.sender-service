@@ -1,17 +1,16 @@
 # UM.tesoreria.sender-service
 
 [![Java](https://img.shields.io/badge/Java-25-red.svg)](https://www.java.com/)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.2-brightgreen.svg)](https://spring.io/projects/spring-boot)
-[![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2025.1.4-blue.svg)](https://spring.io/projects/spring-cloud)
-[![OpenAPI](https://img.shields.io/badge/OpenAPI-3.1.1-lightblue.svg)](https://www.openapis.org/)
-[![Guava](https://img.shields.io/badge/Guava-33.7.2--jre-orange.svg)](https://github.com/google/guava)
-[![OpenPDF](https://img.shields.io/badge/OpenPDF-3.0.5-yellow.svg)](https://github.com/LibrePDF/OpenPDF)
+[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-brightgreen.svg)](https://spring.io/projects/spring-boot)
+[![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2026.0.0-blue.svg)](https://spring.io/projects/spring-cloud)
+[![OpenAPI](https://img.shields.io/badge/OpenAPI-3.3.0-lightblue.svg)](https://www.openapis.org/)
+[![OpenPDF](https://img.shields.io/badge/OpenPDF-4.0.0-yellow.svg)](https://github.com/LibrePDF/OpenPDF)
 [![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-231F20.svg?logo=apachekafka&logoColor=white)](https://kafka.apache.org/)
 [![Caffeine](https://img.shields.io/badge/Caffeine-grey.svg)](https://github.com/ben-manes/caffeine)
 [![Apache Maven](https://img.shields.io/badge/Apache%20Maven-C71A36.svg?logo=apachemaven&logoColor=white)](https://maven.apache.org/)
 [![JUnit 6](https://img.shields.io/badge/JUnit%206-6.0.3-25A162.svg?logo=junit5&logoColor=white)](https://junit.org/)
 [![Docker](https://img.shields.io/badge/Docker-2496ED.svg?logo=docker&logoColor=white)](https://www.docker.com/)
-[![Version](https://img.shields.io/badge/Version-2.9.2-success.svg)](https://github.com/UM-services/UM.tesoreria.sender-service/releases)
+[![Version](https://img.shields.io/badge/Version-2.9.3-success.svg)](https://github.com/UM-services/UM.tesoreria.sender-service/releases)
 
 Servicio encargado del envío de recibos y formularios de pago para la Tesorería de la Universidad de Mendoza.
 
@@ -283,14 +282,13 @@ Este proyecto es privado y confidencial. Todos los derechos reservados.
 ## Tecnologías
 
 - Java 25
-- Spring Boot 4.1.2
-- Spring Cloud 2025.1.4
+- Spring Boot 4.2.0
+- Spring Cloud 2026.0.0
 - Kafka
 - Spring Mail
 - Spring Cloud Consul Discovery
-- OpenAPI (Springdoc) 3.1.1
-- Guava 33.7.2-jre
-- OpenPDF 3.0.5
+- OpenAPI (Springdoc) 3.3.0
+- OpenPDF 4.0.0
 - Caffeine (idempotencia de eventos)
 
 
