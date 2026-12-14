@@ -1,12 +1,14 @@
 package um.tesoreria.sender.hexagonal.shared.infrastructure.dto;
 
+import tools.jackson.databind.DeserializationFeature;
+
+import tools.jackson.databind.json.JsonMapper;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.json.JsonMapper;
 import java.math.BigDecimal;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -27,9 +29,7 @@ class DtoSerializationTest {
             OffsetDateTime.of(2026, 1, 2, 3, 4, 5, 123_000_000, ZoneOffset.ofHours(-3));
 
     private final tools.jackson.databind.ObjectMapper jackson3 =
-            tools.jackson.databind.json.JsonMapper.builder().findAndAddModules().build();
-
-    private final ObjectMapper jackson2 = JsonMapper.builder().findAndAddModules().build();
+            tools.jackson.databind.json.JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES).findAndAddModules().build();
 
     @Test
     @DisplayName("Los defaults de los DTOs se preservan en el constructor sin argumentos")
@@ -110,7 +110,6 @@ class DtoSerializationTest {
 
         assertEquals("PEREZ, JUAN", persona.getApellidoNombre());
         assertTrue(jackson3.writeValueAsString(persona).contains("\"apellidoNombre\":\"PEREZ, JUAN\""));
-        assertTrue(jackson2.writeValueAsString(persona).contains("\"apellidoNombre\":\"PEREZ, JUAN\""));
         assertTrue(persona.jsonify().contains("\"apellidoNombre\""));
     }
 
@@ -197,15 +196,11 @@ class DtoSerializationTest {
 
         assertEquals(cuota, deserializado);
         assertEquals("PEREZ, JUAN", deserializado.getChequeraSerie().getPersona().getApellidoNombre());
-
-        String json2 = jackson2.writeValueAsString(cuota);
-        ChequeraCuotaDto deserializado2 = jackson2.readValue(json2, ChequeraCuotaDto.class);
-        assertEquals(cuota, deserializado2);
     }
 
     private String jsonifyAsString(Object object) {
         try {
-            return jackson2.writerWithDefaultPrettyPrinter().writeValueAsString(object);
+            return jackson3.writerWithDefaultPrettyPrinter().writeValueAsString(object);
         } catch (Exception e) {
             throw new IllegalStateException(e);
         }

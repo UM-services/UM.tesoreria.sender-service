@@ -1,10 +1,12 @@
 package um.tesoreria.sender.hexagonal.shared.infrastructure.dto;
 
+import tools.jackson.databind.DeserializationFeature;
+
+import tools.jackson.databind.json.JsonMapper;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.json.JsonMapper;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -57,13 +59,12 @@ class BorradorImpresionDtoTest {
             }
             """;
 
-    private final ObjectMapper jackson2 = JsonMapper.builder().findAndAddModules().build();
     private final tools.jackson.databind.ObjectMapper jackson3 =
-            tools.jackson.databind.json.JsonMapper.builder().findAndAddModules().build();
+            tools.jackson.databind.json.JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES).findAndAddModules().build();
 
     @Test
     void deserializaFechasConFraccionesDeSegundo() throws Exception {
-        BorradorImpresionDto dto = jackson2.readValue(JSON, BorradorImpresionDto.class);
+        BorradorImpresionDto dto = jackson3.readValue(JSON, BorradorImpresionDto.class);
 
         assertNotNull(dto.getFecha());
         assertEquals(2026, dto.getFecha().getYear());

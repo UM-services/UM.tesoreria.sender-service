@@ -61,7 +61,7 @@ public class NotificacionKafkaConfig {
         props.put(ConsumerConfig.MAX_POLL_INTERVAL_MS_CONFIG, maxPollIntervalMs);
         // Las instancias de deserializador se pasan al factory, no se declaran clases acá.
 
-        JsonMapper objectMapper = JsonMapper.builder()
+        JsonMapper objectMapper = JsonMapper.builder().disable(DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES)
                 .findAndAddModules()
                 .disable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES)
                 .build();
