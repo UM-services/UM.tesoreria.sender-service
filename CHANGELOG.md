@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.9.3] - 2026-12-14
+
+### Changed
+- Actualizado Spring Boot a versión 4.2.0 (desde 4.1.2), Spring Cloud a versión 2026.0.0 (desde 2025.1.4), `springdoc-openapi-starter-webmvc-ui` a versión 3.3.0 (desde 3.1.1), `openpdf` a versión 4.0.0 (desde 3.0.5), `greenmail-junit5` a versión 2.1.17 (desde 2.1.14) y `jacoco-maven-plugin` a versión 0.8.16 (desde 0.8.15) ([pom.xml])
+- Migrados `Jsonifier` y los deserializadores Kafka a Jackson 3 (`tools.jackson`), deshabilitando `DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES` para conservar la deserialización de los DTOs; se elimina el bean `ObjectMapper` de `SenderConfiguration` y se usa la autoconfiguración de Spring Boot ([Jsonifier.java], [ChequeraKafkaConfig.java], [NotificacionKafkaConfig.java], [SenderConfiguration.java])
+- Tests de serialización actualizados para usar sólo Jackson 3: se quitan las verificaciones con Jackson 2 y se deshabilita `FAIL_ON_NULL_FOR_PRIMITIVES` en los mappers de prueba ([DtoSerializationTest.java], [BorradorImpresionDtoTest.java])
+
+### Removed
+- Dependencia `guava` y los overrides de `httpclient`, `commons-lang3` y `commons-fileupload` en `dependencyManagement` ([pom.xml])
+
 ## [2.9.2] - 2026-12-10
 
 ### Fixed
