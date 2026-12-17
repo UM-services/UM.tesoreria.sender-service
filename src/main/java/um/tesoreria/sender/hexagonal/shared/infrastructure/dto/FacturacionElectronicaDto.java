@@ -34,8 +34,6 @@ public class FacturacionElectronicaDto implements Jsonifyable {
     private OffsetDateTime fechaRecibo;
     @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ssXX", timezone = "UTC")
     private OffsetDateTime fechaVencimientoCae;
-    private Byte enviada;
-    private Integer retries;
     private ChequeraPagoDto chequeraPago;
     private ComprobanteDto comprobante;
 

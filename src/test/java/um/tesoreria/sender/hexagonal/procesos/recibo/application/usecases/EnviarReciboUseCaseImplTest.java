@@ -1,10 +1,12 @@
 package um.tesoreria.sender.hexagonal.procesos.recibo.application.usecases;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -23,6 +25,8 @@ import um.tesoreria.sender.hexagonal.gateways.correo.application.service.CorreoS
 import um.tesoreria.sender.hexagonal.gateways.correo.domain.model.Correo;
 import um.tesoreria.sender.hexagonal.procesos.recibo.application.service.ReciboDatosAssembler;
 import um.tesoreria.sender.hexagonal.procesos.recibo.domain.model.DatosRecibo;
+import um.tesoreria.sender.hexagonal.procesos.recibo.domain.model.EstadoResultadoEnvio;
+import um.tesoreria.sender.hexagonal.procesos.recibo.domain.model.ResultadoEnvioRecibo;
 import um.tesoreria.sender.hexagonal.procesos.recibo.domain.ports.out.ReciboPdfGenerator;
 import um.tesoreria.sender.hexagonal.shared.domain.model.ChequeraCuota;
 import um.tesoreria.sender.hexagonal.shared.domain.model.ChequeraFacturacionElectronica;
@@ -57,21 +61,21 @@ class EnviarReciboUseCaseImplTest {
     private EnviarReciboUseCaseImpl useCase;
 
     @Test
-    void incrementaReintentosCuandoNoSeGeneraElPdf() {
+    void pdfVacioEsErrorPermanenteYSinReintento() {
         var datos = datos("a@b.c", "");
         when(reciboDatosAssembler.armar(FACTURACION_ID, null)).thenReturn(datos);
         when(reciboPdfGenerator.generar(FACTURACION_ID, datos)).thenReturn(DocumentoPdf.vacio());
 
-        String resultado = useCase.enviar(FACTURACION_ID);
+        ResultadoEnvioRecibo resultado = useCase.enviar(FACTURACION_ID);
 
-        assertEquals("ERROR: Recibo de Cuota 1/2/3/1/4/5 Sin Recibo para ENVIAR", resultado);
-        assertEquals(1, datos.facturacionElectronica().getRetries());
-        verify(facturacionDatosService).actualizar(datos.facturacionElectronica());
-        verify(correoService, never()).enviar(any());
+        assertEquals(EstadoResultadoEnvio.ERROR_PERMANENTE, resultado.getEstado());
+        assertEquals("SIN_RECIBO", resultado.getCodigo());
+        assertTrue(resultado.getMensaje().contains("Sin Recibo para ENVIAR"));
+        verifyNoInteractions(correoService, facturacionDatosService);
     }
 
     @Test
-    void enviaElReciboYMarcaLosRegistros() {
+    void enviaElReciboYRegistraElMessageCheck() {
         var datos = datos("a@b.c", "");
         var documento = DocumentoPdf.de("/tmp/5.pdf");
         when(reciboDatosAssembler.armar(FACTURACION_ID, null)).thenReturn(datos);
@@ -80,12 +84,12 @@ class EnviarReciboUseCaseImplTest {
         when(senderSettings.testing()).thenReturn(false);
         when(validacionEmailService.validar("a@b.c")).thenReturn(true);
 
-        String resultado = useCase.enviar(FACTURACION_ID);
+        ResultadoEnvioRecibo resultado = useCase.enviar(FACTURACION_ID);
 
-        assertEquals("Recibo de Cuota 1/2/3/1/4/5 Envío de Correo Ok!!!", resultado);
-        assertEquals((byte) 1, datos.facturacionElectronica().getEnviada());
-        verify(facturacionDatosService).actualizar(datos.facturacionElectronica());
+        assertEquals(EstadoResultadoEnvio.ENVIADO, resultado.getEstado());
+        assertNull(resultado.getCodigo());
         verify(facturacionDatosService).registrarMessageCheck(any(ReciboMessageCheck.class));
+        verify(facturacionDatosService, never()).obtener(any());
 
         var captor = ArgumentCaptor.forClass(Correo.class);
         verify(correoService).enviar(captor.capture());
@@ -94,7 +98,7 @@ class EnviarReciboUseCaseImplTest {
     }
 
     @Test
-    void incrementaReintentosCuandoLaDireccionEsInvalida() {
+    void direccionInvalidaEsErrorPermanente() {
         var datos = datos("a@b.c", "");
         when(reciboDatosAssembler.armar(FACTURACION_ID, null)).thenReturn(datos);
         when(reciboPdfGenerator.generar(FACTURACION_ID, datos)).thenReturn(DocumentoPdf.de("/tmp/5.pdf"));
@@ -104,10 +108,51 @@ class EnviarReciboUseCaseImplTest {
         org.mockito.Mockito.doThrow(new CorreoException(CorreoException.Tipo.DIRECCION_INVALIDA, "invalida", null))
                 .when(correoService).enviar(any());
 
-        String resultado = useCase.enviar(FACTURACION_ID);
+        ResultadoEnvioRecibo resultado = useCase.enviar(FACTURACION_ID);
 
-        assertTrue(resultado.contains("Dirección de correo inválida"));
-        assertEquals(1, datos.facturacionElectronica().getRetries());
+        assertEquals(EstadoResultadoEnvio.ERROR_PERMANENTE, resultado.getEstado());
+        assertEquals("DIRECCION_INVALIDA", resultado.getCodigo());
+    }
+
+    @Test
+    void errorSmtpEsTransitorio() {
+        var datos = datos("a@b.c", "");
+        when(reciboDatosAssembler.armar(FACTURACION_ID, null)).thenReturn(datos);
+        when(reciboPdfGenerator.generar(FACTURACION_ID, datos)).thenReturn(DocumentoPdf.de("/tmp/5.pdf"));
+        when(senderSettings.fromRecibo()).thenReturn("from@um.edu.ar");
+        when(senderSettings.testing()).thenReturn(false);
+        when(validacionEmailService.validar("a@b.c")).thenReturn(true);
+        org.mockito.Mockito.doThrow(new CorreoException(CorreoException.Tipo.ENVIO, "timeout", null))
+                .when(correoService).enviar(any());
+
+        ResultadoEnvioRecibo resultado = useCase.enviar(FACTURACION_ID);
+
+        assertEquals(EstadoResultadoEnvio.ERROR_TRANSITORIO, resultado.getEstado());
+        assertEquals("SMTP_ERROR", resultado.getCodigo());
+    }
+
+    @Test
+    void sinEmailsEsErrorPermanente() {
+        var datos = datos("", "");
+        when(reciboDatosAssembler.armar(FACTURACION_ID, null)).thenReturn(datos);
+        when(reciboPdfGenerator.generar(FACTURACION_ID, datos)).thenReturn(DocumentoPdf.de("/tmp/5.pdf"));
+
+        ResultadoEnvioRecibo resultado = useCase.enviar(FACTURACION_ID);
+
+        assertEquals(EstadoResultadoEnvio.ERROR_PERMANENTE, resultado.getEstado());
+        assertEquals("SIN_EMAIL", resultado.getCodigo());
+        verifyNoInteractions(correoService);
+    }
+
+    @Test
+    void errorAlArmarDatosEsTransitorio() {
+        when(reciboDatosAssembler.armar(FACTURACION_ID, null))
+                .thenThrow(new RuntimeException("core no disponible"));
+
+        ResultadoEnvioRecibo resultado = useCase.enviar(FACTURACION_ID);
+
+        assertEquals(EstadoResultadoEnvio.ERROR_TRANSITORIO, resultado.getEstado());
+        assertEquals("DATOS_RECIBO_NO_DISPONIBLES", resultado.getCodigo());
     }
 
     private DatosRecibo datos(String emailPersonal, String emailInstitucional) {
@@ -149,5 +194,4 @@ class EnviarReciboUseCaseImplTest {
         return new DatosRecibo(facturacionElectronica, null, pago, cuota, serie,
                 ChequeraFacturacionElectronica.builder().build());
     }
-
 }
