@@ -35,10 +35,7 @@ public class FacturacionDtoMapper {
                 .fechaRecibo(dto.getFechaRecibo())
                 .fechaVencimientoCae(dto.getFechaVencimientoCae())
                 .chequeraPago(chequeraDtoMapper.toDomain(dto.getChequeraPago()))
-                .comprobante(toDomain(dto.getComprobante()))
-                .original(dto);
-        if (dto.getEnviada() != null) builder.enviada(dto.getEnviada());
-        if (dto.getRetries() != null) builder.retries(dto.getRetries());
+                .comprobante(toDomain(dto.getComprobante()));
         return builder.build();
     }
 
@@ -61,36 +58,6 @@ public class FacturacionDtoMapper {
                 .label(dto.getLabel())
                 .build();
     }
-
-    /**
-     * Reconstruye el DTO de core partiendo del original recibido, para no perder
-     * campos que el negocio no consume. Sólo se pisan los campos que el proceso modifica.
-     */
-    public FacturacionElectronicaDto toDto(FacturacionElectronica domain) {
-        if (domain == null) return null;
-        var dto = domain.getOriginal() instanceof FacturacionElectronicaDto original
-                ? original
-                : new FacturacionElectronicaDto();
-        dto.setFacturacionElectronicaId(domain.getFacturacionElectronicaId());
-        dto.setChequeraPagoId(domain.getChequeraPagoId());
-        dto.setComprobanteId(domain.getComprobanteId());
-        dto.setNumeroComprobante(domain.getNumeroComprobante());
-        dto.setPersonaId(domain.getPersonaId());
-        dto.setTipoDocumento(domain.getTipoDocumento());
-        dto.setApellido(domain.getApellido());
-        dto.setNombre(domain.getNombre());
-        dto.setCuit(domain.getCuit());
-        dto.setCondicionIva(domain.getCondicionIva());
-        dto.setImporte(domain.getImporte());
-        dto.setCae(domain.getCae());
-        dto.setFechaRecibo(domain.getFechaRecibo());
-        dto.setFechaVencimientoCae(domain.getFechaVencimientoCae());
-        dto.setEnviada(domain.getEnviada());
-        dto.setRetries(domain.getRetries());
-        return dto;
-    }
-
-
 
     public ReciboMessageCheckDto toDto(ReciboMessageCheck domain) {
         if (domain == null) return null;

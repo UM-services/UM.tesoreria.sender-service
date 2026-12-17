@@ -26,21 +26,4 @@ public class FacturacionElectronicaClientAdapter implements FacturacionElectroni
         }
     }
 
-    @Override
-    public Optional<FacturacionElectronica> findNextPendiente() {
-        try {
-            return Optional.ofNullable(facturacionDtoMapper.toDomain(
-                    facturacionElectronicaClient.findNextPendiente()));
-        } catch (FeignException.NotFound e) {
-            return Optional.empty();
-        }
-    }
-
-    @Override
-    public FacturacionElectronica update(FacturacionElectronica facturacionElectronica) {
-        var dto = facturacionDtoMapper.toDto(facturacionElectronica);
-        return facturacionDtoMapper.toDomain(
-                facturacionElectronicaClient.update(dto, facturacionElectronica.getFacturacionElectronicaId()));
-    }
-
 }

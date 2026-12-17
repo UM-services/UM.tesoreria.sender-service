@@ -13,6 +13,7 @@ import java.time.Duration;
 import org.junit.jupiter.api.Test;
 import org.openpdf.text.pdf.PdfReader;
 import org.openpdf.text.pdf.parser.PdfTextExtractor;
+import org.springframework.http.ResponseEntity;
 
 class ReciboIntegracionIT extends IntegracionSoporte {
 
@@ -39,42 +40,37 @@ class ReciboIntegracionIT extends IntegracionSoporte {
     }
 
     @Test
-    void enviaElReciboYConservaLosCamposNoModificadosEnElPut() throws Exception {
+    void enviaElReciboConResultadoEstructuradoYSinActualizarElCore() throws Exception {
         StubsCore.reciboCompleto(true, true);
 
-        var respuesta = get("/api/tesoreria/sender/recibo/send/5");
+        var respuesta = post("/api/tesoreria/sender/recibo/enviar/5");
 
-        assertEquals(202, respuesta.getStatusCode().value());
+        assertEquals(200, respuesta.getStatusCode().value());
+        assertTrue(respuesta.getBody().contains("\"estado\":\"ENVIADO\""), respuesta.getBody());
         await().atMost(Duration.ofSeconds(20)).until(() -> CORREO.getReceivedMessages().length > 0);
         var mensaje = CORREO.getReceivedMessages()[0];
         assertTrue(mensaje.getSubject().startsWith("Envío Automático de Recibo ->"));
         assertTrue(mensaje.getContent() instanceof Multipart);
 
         await().atMost(Duration.ofSeconds(20)).until(
-                () -> !CORE.findAll(putRequestedFor(urlEqualTo(StubsCore.FACTURACION))).isEmpty());
-        String cuerpo = CORE.findAll(putRequestedFor(urlEqualTo(StubsCore.FACTURACION))).get(0).getBodyAsString();
-
-        assertTrue(cuerpo.contains("\"enviada\":1"), "debe marcar la facturación como enviada");
-        assertTrue(cuerpo.contains("\"retries\":0"));
-        assertTrue(cuerpo.contains("\"cuit\":\"20111111112\""), "debe conservar los campos no modificados");
-        assertTrue(cuerpo.contains("\"condicionIva\":\"Consumidor Final\""));
-        assertTrue(cuerpo.contains("\"numeroComprobante\":1"));
-
-        CORE.verify(postRequestedFor(urlEqualTo(StubsCore.RECIBO_CHECK)));
+                () -> !CORE.findAll(postRequestedFor(urlEqualTo(StubsCore.RECIBO_CHECK))).isEmpty());
+        CORE.verify(0, putRequestedFor(urlEqualTo(StubsCore.FACTURACION)));
     }
 
     @Test
-    void siguienteReciboIncrementaReintentosSiNoHayEmails() {
+    void sinEmailsDevuelveErrorPermanenteSinEnviar() {
         StubsCore.reciboCompleto(true, false);
 
-        var respuesta = get("/api/tesoreria/sender/recibo/sendNext");
+        var respuesta = post("/api/tesoreria/sender/recibo/enviar/5");
 
         assertEquals(200, respuesta.getStatusCode().value());
-        assertTrue(respuesta.getBody().contains("Sin e-mails para ENVIAR"));
-        await().atMost(Duration.ofSeconds(20)).until(
-                () -> !CORE.findAll(putRequestedFor(urlEqualTo(StubsCore.FACTURACION))).isEmpty());
-        String cuerpo = CORE.findAll(putRequestedFor(urlEqualTo(StubsCore.FACTURACION))).get(0).getBodyAsString();
-        assertTrue(cuerpo.contains("\"retries\":1"));
+        assertTrue(respuesta.getBody().contains("\"estado\":\"ERROR_PERMANENTE\""), respuesta.getBody());
+        assertTrue(respuesta.getBody().contains("\"codigo\":\"SIN_EMAIL\""), respuesta.getBody());
+        assertEquals(0, CORREO.getReceivedMessages().length);
+        CORE.verify(0, putRequestedFor(urlEqualTo(StubsCore.FACTURACION)));
     }
 
+    private ResponseEntity<String> post(String path) {
+        return http().post().uri(path).retrieve().toEntity(String.class);
+    }
 }

@@ -3,8 +3,6 @@ package um.tesoreria.sender.hexagonal.procesos.recibo.application.usecases;
 import java.text.MessageFormat;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
-import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -16,6 +14,7 @@ import um.tesoreria.sender.hexagonal.gateways.correo.domain.model.AdjuntoCorreo;
 import um.tesoreria.sender.hexagonal.gateways.correo.domain.model.Correo;
 import um.tesoreria.sender.hexagonal.procesos.recibo.application.service.ReciboDatosAssembler;
 import um.tesoreria.sender.hexagonal.procesos.recibo.domain.model.DatosRecibo;
+import um.tesoreria.sender.hexagonal.procesos.recibo.domain.model.ResultadoEnvioRecibo;
 import um.tesoreria.sender.hexagonal.procesos.recibo.domain.ports.in.EnviarReciboUseCase;
 import um.tesoreria.sender.hexagonal.procesos.recibo.domain.ports.out.ReciboPdfGenerator;
 import um.tesoreria.sender.hexagonal.shared.domain.model.Domicilio;
@@ -39,27 +38,36 @@ public class EnviarReciboUseCaseImpl implements EnviarReciboUseCase {
     private final SenderSettings senderSettings;
 
     @Override
-    public String enviar(Long facturacionElectronicaId) {
-        log.debug("\n\nProcessing EnviarReciboUseCaseImpl.enviar\n\n");
-        var datos = reciboDatosAssembler.armar(facturacionElectronicaId, null);
+    public ResultadoEnvioRecibo enviar(Long facturacionElectronicaId) {
+        log.debug("Processing EnviarReciboUseCaseImpl.enviar");
+        DatosRecibo datos;
+        try {
+            datos = reciboDatosAssembler.armar(facturacionElectronicaId, null);
+        } catch (RuntimeException e) {
+            log.error("No se pudieron armar los datos del recibo {}: {}", facturacionElectronicaId, e.getMessage());
+            return ResultadoEnvioRecibo.transitorio("DATOS_RECIBO_NO_DISPONIBLES", mensaje(e));
+        }
         var facturacionElectronica = datos.facturacionElectronica();
         String cuotaString = cuotaString(datos);
 
         var documento = reciboPdfGenerator.generar(facturacionElectronicaId, datos);
-        log.info("\n\nFilename_recibo -> {}\n\n", documento.ruta());
+        log.info("Filename_recibo -> {}", documento.ruta());
         if (documento.estaVacio()) {
             log.debug("Sin Recibo para ENVIAR");
-            return errorConReintento(datos, cuotaString, "Sin Recibo para ENVIAR");
+            return ResultadoEnvioRecibo.permanente("SIN_RECIBO",
+                    MessageFormat.format("Recibo de Cuota {0} Sin Recibo para ENVIAR", cuotaString));
         }
 
         Domicilio domicilio = datos.chequeraSerie().getDomicilio();
         if (domicilio == null) {
             log.debug("Sin Domicilio para ENVIAR");
-            return errorConReintento(datos, cuotaString, "Sin Recibo para ENVIAR");
+            return ResultadoEnvioRecibo.permanente("SIN_DOMICILIO",
+                    MessageFormat.format("Recibo de Cuota {0} Sin Domicilio para ENVIAR", cuotaString));
         }
         if (vacio(domicilio.getEmailPersonal()) && vacio(domicilio.getEmailInstitucional())) {
             log.debug("Sin e-mails para ENVIAR");
-            return errorConReintento(datos, cuotaString, "Sin e-mails para ENVIAR");
+            return ResultadoEnvioRecibo.permanente("SIN_EMAIL",
+                    MessageFormat.format("Recibo de Cuota {0} Sin e-mails para ENVIAR", cuotaString));
         }
 
         String cuerpo = "Estimad@ Estudiante:" + (char) 10
@@ -76,8 +84,9 @@ public class EnviarReciboUseCaseImpl implements EnviarReciboUseCase {
 
         List<String> destinatarios = destinatarios(datos, domicilio);
         if (destinatarios.isEmpty()) {
-            log.debug("Sin e-mails para ENVIAR");
-            return "ERROR: Sin e-mails para ENVIAR";
+            log.debug("Sin e-mails válidos para ENVIAR");
+            return ResultadoEnvioRecibo.permanente("SIN_EMAIL_VALIDO",
+                    MessageFormat.format("Recibo de Cuota {0} Sin e-mails válidos para ENVIAR", cuotaString));
         }
 
         Correo correo = Correo.builder()
@@ -95,19 +104,29 @@ public class EnviarReciboUseCaseImpl implements EnviarReciboUseCase {
         } catch (CorreoException e) {
             if (e.getTipo() == CorreoException.Tipo.DIRECCION_INVALIDA) {
                 log.error("Error al enviar el correo por dirección inválida: {}", e.getMessage());
-                return errorConReintento(datos, cuotaString,
+                return ResultadoEnvioRecibo.permanente("DIRECCION_INVALIDA",
                         "No pudo ENVIARSE. Dirección de correo inválida.");
             }
-            log.debug("No pudo ENVIARSE");
-            return errorConReintento(datos, cuotaString, "No pudo ENVIARSE");
+            if (e.getTipo() == CorreoException.Tipo.MENSAJE) {
+                log.error("No se pudo armar el mensaje del recibo {}: {}", facturacionElectronicaId, e.getMessage());
+                return ResultadoEnvioRecibo.permanente("MENSAJE_INVALIDO",
+                        "No pudo ENVIARSE. Mensaje inválido.");
+            }
+            log.warn("No pudo ENVIARSE el recibo {} por error SMTP: {}", facturacionElectronicaId, e.getMessage());
+            return ResultadoEnvioRecibo.transitorio("SMTP_ERROR", mensaje(e));
+        } catch (RuntimeException e) {
+            log.warn("No pudo ENVIARSE el recibo {}: {}", facturacionElectronicaId, e.getMessage());
+            return ResultadoEnvioRecibo.transitorio("ERROR_ENVIO", mensaje(e));
         }
 
         log.debug("Mail enviado");
-        facturacionElectronica.marcarEnviada();
-        facturacionDatosService.actualizar(facturacionElectronica);
-
-        registrarMessageCheck(datos);
-        return MessageFormat.format("{0} Envío de Correo Ok!!!", cuotaString);
+        try {
+            registrarMessageCheck(datos);
+        } catch (RuntimeException e) {
+            log.warn("El correo del recibo {} se envió pero no se pudo registrar el message check: {}",
+                    facturacionElectronicaId, e.getMessage());
+        }
+        return ResultadoEnvioRecibo.enviado();
     }
 
     private List<String> destinatarios(DatosRecibo datos, Domicilio domicilio) {
@@ -127,7 +146,9 @@ public class EnviarReciboUseCaseImpl implements EnviarReciboUseCase {
             addresses.add(domicilio.getEmailInstitucional());
             log.debug("adding institutional email -> {}", domicilio.getEmailInstitucional());
         }
-        String emailChequera = datos.chequeraFacturacionElectronica().getEmail();
+        var chequeraFacturacionElectronica = datos.chequeraFacturacionElectronica();
+        String emailChequera = chequeraFacturacionElectronica == null
+                ? null : chequeraFacturacionElectronica.getEmail();
         if (!vacio(emailChequera) && validacionEmailService.validar(emailChequera)) {
             addresses.add(emailChequera);
             log.debug("adding chequera email -> {}", emailChequera);
@@ -135,17 +156,10 @@ public class EnviarReciboUseCaseImpl implements EnviarReciboUseCase {
         return addresses;
     }
 
-    private String errorConReintento(DatosRecibo datos, String cuotaString, String motivo) {
-        var facturacionElectronica = datos.facturacionElectronica();
-        facturacionElectronica.incrementarReintentos();
-        facturacionDatosService.actualizar(facturacionElectronica);
-        return MessageFormat.format("ERROR: {0} " + motivo, cuotaString);
-    }
-
     private void registrarMessageCheck(DatosRecibo datos) {
         var pago = datos.chequeraPago();
         facturacionDatosService.registrarMessageCheck(ReciboMessageCheck.builder()
-                .reciboMessageCheckId(UUID.randomUUID())
+                .reciboMessageCheckId(java.util.UUID.randomUUID())
                 .facturacionElectronicaId(datos.facturacionElectronica().getFacturacionElectronicaId())
                 .chequeraPagoId(datos.facturacionElectronica().getChequeraPagoId())
                 .facultadId(pago.getFacultadId())
@@ -168,4 +182,11 @@ public class EnviarReciboUseCaseImpl implements EnviarReciboUseCase {
         return valor == null || valor.isEmpty();
     }
 
+    private String mensaje(Throwable error) {
+        if (error == null) {
+            return "Error desconocido";
+        }
+        return error.getMessage() == null || error.getMessage().isBlank()
+                ? error.getClass().getSimpleName() : error.getMessage();
+    }
 }
