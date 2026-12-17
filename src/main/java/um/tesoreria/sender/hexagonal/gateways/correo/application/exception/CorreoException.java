@@ -4,7 +4,8 @@ public class CorreoException extends RuntimeException {
 
     public enum Tipo {
         DIRECCION_INVALIDA,
-        MENSAJE
+        MENSAJE,
+        ENVIO
     }
 
     private final Tipo tipo;

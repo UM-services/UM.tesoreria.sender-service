@@ -1,43 +1,54 @@
 sequenceDiagram
     actor User
     participant ReciboController
-    participant AsyncPool as Spring Async Pool
-    participant ReciboService as ReciboService
+    participant ReciboService
     participant UseCase as EnviarReciboUseCase
     participant Assembler as ReciboDatosAssembler
     participant Pdf as ReciboPdfGenerator
     participant Datos as datos/facturacion · datos/chequera · datos/validacionEmail
     participant Correo as CorreoService
 
-    User->>ReciboController: GET /api/tesoreria/sender/recibo/send/{id}
+    User->>ReciboController: POST /api/tesoreria/sender/recibo/enviar/{facturacionElectronicaId}
     activate ReciboController
-    ReciboController->>AsyncPool: enviarAsync(id)
-    ReciboController-->>User: HTTP 202 Accepted
-    deactivate ReciboController
-
-    activate AsyncPool
-    AsyncPool->>ReciboService: enviarAsync(id)
-    ReciboService->>UseCase: enviar(id)
+    ReciboController->>ReciboService: enviar(facturacionElectronicaId)
+    activate ReciboService
+    ReciboService->>UseCase: enviar(facturacionElectronicaId)
     activate UseCase
-    UseCase->>Assembler: armar(id, null)
-    Assembler->>Datos: facturación · comprobante · pago · cuota · serie
-    Datos-->>Assembler: datos de core
-    Assembler-->>UseCase: DatosRecibo
 
-    UseCase->>Pdf: generar(id, datos)
-    Note over Pdf: genera QR AFIP, ORIGINAL + DUPLICADO y los une
-    Pdf-->>UseCase: DocumentoPdf (ruta)
+    alt Error al armar los datos del recibo
+        UseCase-->>ReciboService: ERROR_TRANSITORIO DATOS_RECIBO_NO_DISPONIBLES
+    else Datos disponibles
+        UseCase->>Assembler: armar(facturacionElectronicaId, null)
+        Assembler->>Datos: facturación · comprobante · pago · cuota · serie
+        Datos-->>Assembler: datos de core
+        Assembler-->>UseCase: DatosRecibo
 
-    alt sin PDF / sin domicilio / sin e-mails
-        UseCase->>Datos: incrementar retries + update
-        UseCase-->>ReciboService: "ERROR: ..."
-    else envío
-        UseCase->>Datos: validar e-mails (ToolClient de core)
-        UseCase->>Correo: enviar(correo con adjunto)
-        Correo-->>UseCase: void
-        UseCase->>Datos: marcar enviada + update + ReciboMessageCheck
-        UseCase-->>ReciboService: "Recibo de Cuota ... Envío de Correo Ok!!!"
+        UseCase->>Pdf: generar(facturacionElectronicaId, datos)
+        Note over Pdf: genera QR AFIP, ORIGINAL + DUPLICADO y los une
+        Pdf-->>UseCase: DocumentoPdf (ruta)
+
+        alt PDF vacío, sin domicilio o sin e-mails
+            UseCase-->>ReciboService: ERROR_PERMANENTE SIN_RECIBO / SIN_DOMICILIO / SIN_EMAIL
+        else Continuar con el envío
+            UseCase->>Datos: validar e-mails (ToolClient de core)
+            alt Sin e-mails válidos
+                UseCase-->>ReciboService: ERROR_PERMANENTE SIN_EMAIL_VALIDO
+            else Destinatarios válidos
+                UseCase->>Correo: enviar(correo con adjunto)
+                alt CorreoException
+                    UseCase-->>ReciboService: DIRECCION_INVALIDA o MENSAJE_INVALIDO (permanente) y SMTP_ERROR o ERROR_ENVIO (transitorio)
+                else Correo aceptado
+                    Correo-->>UseCase: void
+                    UseCase->>Datos: registrar ReciboMessageCheck
+                    Note over UseCase,Datos: el fallo al registrar el message check no cambia el resultado y no se actualiza facturacion_electronica en core
+                    UseCase-->>ReciboService: ResultadoEnvioRecibo ENVIADO
+                end
+            end
+        end
     end
     deactivate UseCase
-    ReciboService-->>AsyncPool: CompletableFuture
-    deactivate AsyncPool
+
+    ReciboService-->>ReciboController: ResultadoEnvioRecibo
+    deactivate ReciboService
+    ReciboController-->>User: HTTP 200 OK (ResultadoEnvioRecibo)
+    deactivate ReciboController

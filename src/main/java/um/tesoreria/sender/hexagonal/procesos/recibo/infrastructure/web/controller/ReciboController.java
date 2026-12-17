@@ -12,9 +12,11 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import um.tesoreria.sender.hexagonal.procesos.recibo.application.service.ReciboService;
+import um.tesoreria.sender.hexagonal.procesos.recibo.domain.model.ResultadoEnvioRecibo;
 import um.tesoreria.sender.hexagonal.shared.domain.model.DocumentoPdf;
 
 @RestController
@@ -30,16 +32,9 @@ public class ReciboController {
         return responder(service.generarPdf(facturacionElectronicaId), "recibo.pdf");
     }
 
-    @GetMapping("/send/{facturacionElectronicaId}")
-    public ResponseEntity<String> send(@PathVariable Long facturacionElectronicaId) {
-        service.enviarAsync(facturacionElectronicaId);
-        return ResponseEntity.status(HttpStatus.ACCEPTED)
-                .body("Proceso de envío iniciado en segundo plano para facturación ID: " + facturacionElectronicaId);
-    }
-
-    @GetMapping("/sendNext")
-    public ResponseEntity<String> sendNext() {
-        return ResponseEntity.ok(service.enviarSiguiente());
+    @PostMapping("/enviar/{facturacionElectronicaId}")
+    public ResponseEntity<ResultadoEnvioRecibo> enviar(@PathVariable Long facturacionElectronicaId) {
+        return ResponseEntity.ok(service.enviar(facturacionElectronicaId));
     }
 
     private ResponseEntity<Resource> responder(DocumentoPdf documento, String nombreDescarga)
@@ -57,5 +52,4 @@ public class ReciboController {
         return ResponseEntity.ok().headers(headers).contentLength(file.length())
                 .contentType(MediaType.APPLICATION_OCTET_STREAM).body(resource);
     }
-
 }

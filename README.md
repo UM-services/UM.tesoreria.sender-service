@@ -10,13 +10,13 @@
 [![Apache Maven](https://img.shields.io/badge/Apache%20Maven-C71A36.svg?logo=apachemaven&logoColor=white)](https://maven.apache.org/)
 [![JUnit 6](https://img.shields.io/badge/JUnit%206-6.0.3-25A162.svg?logo=junit5&logoColor=white)](https://junit.org/)
 [![Docker](https://img.shields.io/badge/Docker-2496ED.svg?logo=docker&logoColor=white)](https://www.docker.com/)
-[![Version](https://img.shields.io/badge/Version-2.9.3-success.svg)](https://github.com/UM-services/UM.tesoreria.sender-service/releases)
+[![Version](https://img.shields.io/badge/Version-3.0.0-success.svg)](https://github.com/UM-services/UM.tesoreria.sender-service/releases)
 
 Servicio encargado del envío de recibos y formularios de pago para la Tesorería de la Universidad de Mendoza.
 
 ## Características
 
-- Generación y envío de recibos de pago (asíncrono)
+- Generación y envío síncrono de recibos de pago (`POST /api/tesoreria/sender/recibo/enviar/{facturacionElectronicaId}`) con `ResultadoEnvioRecibo` estructurado
 - Generación de formularios de pago (RapiPago/MercadoPago)
 - Validación de emails antes del envío (slice `datos/validacionEmail`, `POST /mailvalidate` de core)
 - Soporte para múltiples tipos de chequeras
@@ -168,8 +168,8 @@ Cobertura funcional:
 
 - `ChequeraIntegracionIT`: envío completo (PDF, adjunto, logo e imágenes inline, `crear`/`claim`/`sent`
   del ledger), sin cuotas pendientes y descarga de PDF por HTTP.
-- `ReciboIntegracionIT`: PDF ORIGINAL + DUPLICADO con QR AFIP, envío asíncrono, round-trip del PUT
-  de facturación (conserva campos no modificados) y reintentos sin e-mails.
+- `ReciboIntegracionIT`: PDF ORIGINAL + DUPLICADO con QR AFIP, envío síncrono con `ResultadoEnvioRecibo`
+  estructurado, registro de `recibo_message_check` sin `PUT` a facturación de core y error permanente sin e-mails.
 - `EnlacePagoIntegracionIT`: enlace de MercadoPago en el cuerpo HTML y caso sin e-mails.
 - `KafkaChequeraIntegracionIT`: evento publicado al topic **sin `__TypeId__`** (contrato JSON,
   tipo target) y un caso legacy con el header que emitía core; ambos disparan el envío.
@@ -231,7 +231,7 @@ src/
 │       │   └── correo/                    # Puerto/adaptador único de envío SMTP
 │       └── procesos/                      # Casos de uso de negocio
 │           ├── chequera/                  # PDFs + envío + consumidores Kafka (send-chequera, send-cuota) + ledger de solicitud + resultado en notificacion-resultado
-│           ├── recibo/                    # PDF AFIP + envío asíncrono
+│           ├── recibo/                    # PDF AFIP + envío síncrono
 │           ├── enlacePago/                # Enlace MercadoPago por cuota
 │           └── notificacion/              # Correo genérico (HTTP + send-correo → notificacion-resultado)
 └── test/java/um/tesoreria/sender/
@@ -254,9 +254,10 @@ procesos → datos.application.service / gateways.application.service
 - `shared/` no conoce ningún slice.
 - Estas reglas se verifican automáticamente con **ArchUnit** (`ArquitecturaHexagonalTest`).
 
-Los paths HTTP, los paths de Feign, los correos, los PDFs y la configuración (`path.reports`,
-`app.testing`, `app.mail.*`) se mantienen. Los endpoints de envío responden `202 Accepted` y
-publican el evento (`send-chequera` / `send-cuota`) en lugar de enviar en el hilo HTTP.
+Los paths de Feign vigentes, los correos, los PDFs y la configuración (`path.reports`,
+`app.testing`, `app.mail.*`) se mantienen. Los endpoints de envío de chequera y cuota responden
+`202 Accepted` y publican el evento (`send-chequera` / `send-cuota`) en lugar de enviar en el hilo
+HTTP; el envío de recibo es síncrono y responde `200 OK` con `ResultadoEnvioRecibo`.
 
 
 ## Contribución

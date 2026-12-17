@@ -50,7 +50,7 @@ public class JavaMailCorreoEnviadorAdapter implements CorreoEnviador {
         try {
             javaMailSender.send(message);
         } catch (MailSendException e) {
-            throw new CorreoException(CorreoException.Tipo.DIRECCION_INVALIDA, e.getMessage(), e);
+            throw new CorreoException(CorreoException.Tipo.ENVIO, e.getMessage(), e);
         }
         log.debug("Correo enviado");
     }
