@@ -1,7 +1,8 @@
 package um.tesoreria.sender.hexagonal.procesos.recibo.domain.ports.in;
 
+import um.tesoreria.sender.hexagonal.procesos.recibo.domain.model.ResultadoEnvioRecibo;
+
 public interface EnviarReciboUseCase {
 
-    String enviar(Long facturacionElectronicaId);
-
+    ResultadoEnvioRecibo enviar(Long facturacionElectronicaId);
 }

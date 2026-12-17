@@ -7,8 +7,5 @@ public interface FacturacionElectronicaRepository {
 
     Optional<FacturacionElectronica> findById(Long facturacionElectronicaId);
 
-    Optional<FacturacionElectronica> findNextPendiente();
-
-    FacturacionElectronica update(FacturacionElectronica facturacionElectronica);
 
 }

@@ -266,8 +266,7 @@ public final class StubsCore {
                     + "\"apellido\":\"Perez\",\"nombre\":\"Ana\",\"cuit\":\"20111111112\","
                     + "\"condicionIva\":\"Consumidor Final\",\"importe\":100.00,"
                     + "\"cae\":\"12345678901234\",\"fechaRecibo\":\"2026-10-01T00:00:00+0000\","
-                    + "\"fechaVencimientoCae\":\"2026-10-31T00:00:00+0000\","
-                    + "\"enviada\":0,\"retries\":0}";
+                    + "\"fechaVencimientoCae\":\"2026-10-31T00:00:00+0000\"}";
 
     public static final String COMPROBANTE_JSON =
             "{\"comprobanteId\":1,\"comprobanteAfipId\":1,\"puntoVenta\":1,"

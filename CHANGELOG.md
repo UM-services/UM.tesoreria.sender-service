@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-12-17
+
+### Added
+
+- **feat(recibo)**: `POST /api/tesoreria/sender/recibo/enviar/{facturacionElectronicaId}` responde de forma síncrona un `ResultadoEnvioRecibo` estructurado (`ENVIADO`, `ERROR_TRANSITORIO` o `ERROR_PERMANENTE`, con código y mensaje); clasifica sin dominio como `SIN_DOMICILIO`/`SIN_EMAIL`/`SIN_EMAIL_VALIDO`/`SIN_RECIBO`, dirección inválida como permanente, y errores SMTP/Datos como transitorios. Registra el `recibo_message_check` al enviar y ya no actualiza `facturacion_electronica` en core.
+
+### Removed
+
+- **refactor(recibo)**: se eliminan `GET /recibo/send/{id}` (asíncrono 202), `GET /recibo/sendNext`, `EnviarSiguienteReciboUseCase`, `ObtenerSiguienteFacturacionPendienteUseCase`, `ActualizarFacturacionElectronicaUseCase`, el mapeo de `enviada`/`retries` y el `@Async` del recibo; `CorreoException` agrega `ENVIO` para diferenciar fallos SMTP de errores al armar el mensaje.
+
+### Tests
+
+- `EnviarReciboUseCaseImplTest` y `ReciboIntegracionIT` actualizados para el contrato síncrono, error permanente sin e-mail y verificación de que no se hace `PUT` a core.
+
 ## [2.9.3] - 2026-12-14
 
 ### Changed
