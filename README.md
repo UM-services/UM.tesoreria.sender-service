@@ -10,7 +10,7 @@
 [![Apache Maven](https://img.shields.io/badge/Apache%20Maven-C71A36.svg?logo=apachemaven&logoColor=white)](https://maven.apache.org/)
 [![JUnit 6](https://img.shields.io/badge/JUnit%206-6.0.3-25A162.svg?logo=junit5&logoColor=white)](https://junit.org/)
 [![Docker](https://img.shields.io/badge/Docker-2496ED.svg?logo=docker&logoColor=white)](https://www.docker.com/)
-[![Version](https://img.shields.io/badge/Version-3.0.0-success.svg)](https://github.com/UM-services/UM.tesoreria.sender-service/releases)
+[![Version](https://img.shields.io/badge/Version-3.0.1-success.svg)](https://github.com/UM-services/UM.tesoreria.sender-service/releases)
 
 Servicio encargado del envío de recibos y formularios de pago para la Tesorería de la Universidad de Mendoza.
 
@@ -118,12 +118,18 @@ Feign/LoadBalancer sólo resuelven instancias cuyos health checks están en `pas
 ## Construcción
 
 ```bash
-# Construir con Maven
+# Construir con Maven (genera target/um.tesoreria.sender-service.jar)
 mvn clean package
 
-# Construir con Docker
+# Construir con Docker (la imagen runtime-only copia el JAR ya compilado)
 docker build -t um.tesoreria.sender-service .
 ```
+
+El `Dockerfile` es runtime-only (`eclipse-temurin:25-jre-alpine`) y no compila la aplicación:
+espera el JAR en `target/um.tesoreria.sender-service.jar`. En CI los workflows de deploy ejecutan
+`mvn -B -Dsurefire.forkCount=2 verify` y pasan el JAR al job de imagen mediante el artefacto
+`tesoreria-sender-jar`; en local hay que empaquetar antes de `docker build` (por ejemplo
+`mvn -DskipTests package`).
 
 ## Ejecución
 
@@ -147,7 +153,9 @@ Incluye tests de casos de uso con Mockito, serialización de DTOs, render de PDF
 reglas de arquitectura (ArchUnit). No levantan infraestructura externa.
 
 Los tests del generador OpenPDF renderizan con los logos institucionales: los PNG deben estar en el
-directorio de trabajo, por eso el `Dockerfile` los copia antes de `mvn clean package`.
+directorio de trabajo (la raíz del repositorio al correr Maven en local); la imagen Docker los copia
+junto al JAR para la generación de PDFs en runtime. Surefire usa `surefire.forkCount=1` por defecto
+en local y los workflows de CI lo suben a 2 con `-Dsurefire.forkCount=2`.
 
 ### Integración (Failsafe)
 

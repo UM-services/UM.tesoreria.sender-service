@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.0.1] - 2026-12-28
+
+### Changed
+
+- `Dockerfile` pasa a ser runtime-only sobre `eclipse-temurin:25-jre-alpine`: ya no compila con Maven dentro de la imagen, instala `curl` y copia `target/um.tesoreria.sender-service.jar` y los logos institucionales con `--chown=appuser:appgroup`; se agrega `.dockerignore` para reducir el contexto de build ([Dockerfile], [.dockerignore])
+- Los workflows `maven.yml`, `deploy-develop.yml` y `deploy-staging.yml` ejecutan `mvn -B -Dsurefire.forkCount=2 verify`, suben el JAR como artefacto (`tesoreria-sender-jar`) y el job `build-image` lo descarga antes de construir la imagen; en `maven.yml` `build-image` ahora depende de `build-and-analyze` ([maven.yml], [deploy-develop.yml], [deploy-staging.yml])
+- `maven-surefire-plugin` configura `forkCount` mediante la propiedad `surefire.forkCount` (1 por defecto en local, 2 en CI) con `reuseForks=true` ([pom.xml])
+
 ## [3.0.0] - 2026-12-17
 
 ### Added
