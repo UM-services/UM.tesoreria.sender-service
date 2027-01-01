@@ -1,5 +1,6 @@
 package um.tesoreria.sender.hexagonal.procesos.chequera.infrastructure.web.controller;
 
+import um.tesoreria.sender.configuration.security.RequierePermiso;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -35,6 +36,7 @@ public class ChequeraController {
 
     static final String MENSAJE_ENCOLADO = "Solicitud de envío en proceso";
 
+    @RequierePermiso("sender.chequeras.generar")
     @GetMapping("/generatePdf/{facultadId}/{tipoChequeraId}/{chequeraSerieId}/{alternativaId}/{codigoBarras}")
     public ResponseEntity<Resource> generatePdf(@PathVariable Integer facultadId, @PathVariable Integer tipoChequeraId,
                                                 @PathVariable Long chequeraSerieId, @PathVariable Integer alternativaId,
@@ -45,6 +47,7 @@ public class ChequeraController {
         return responder(documento, "chequera.pdf");
     }
 
+    @RequierePermiso("sender.chequeras.generar")
     @GetMapping("/generatePdf/bulk/{facultadId}/{tipoChequeraId}/{chequeraSerieId}/{alternativaId}/{codigoBarras}")
     public ResponseEntity<Resource> generatePdfBulk(@PathVariable Integer facultadId,
                                                     @PathVariable Integer tipoChequeraId,
@@ -57,6 +60,7 @@ public class ChequeraController {
         return responder(documento, "chequera.pdf");
     }
 
+    @RequierePermiso("sender.chequeras.generar")
     @GetMapping("/generatePdf/completa/{facultadId}/{tipoChequeraId}/{chequeraSerieId}/{alternativaId}/{codigoBarras}")
     public ResponseEntity<Resource> generatePdfCompleta(@PathVariable Integer facultadId,
                                                         @PathVariable Integer tipoChequeraId,
@@ -68,6 +72,7 @@ public class ChequeraController {
         return responder(documento, "chequera.pdf");
     }
 
+    @RequierePermiso("sender.chequeras.generar")
     @GetMapping("/generatePdf/completa/bulk/{facultadId}/{tipoChequeraId}/{chequeraSerieId}/{alternativaId}/{codigoBarras}")
     public ResponseEntity<Resource> generatePdfCompletaBulk(@PathVariable Integer facultadId,
                                                             @PathVariable Integer tipoChequeraId,
@@ -79,6 +84,7 @@ public class ChequeraController {
         return responder(documento, "chequera.pdf");
     }
 
+    @RequierePermiso("sender.chequeras.generar")
     @GetMapping("/generatePdf/reemplazo/completa/{facultadId}/{tipoChequeraId}/{chequeraSerieId}/{alternativaId}")
     public ResponseEntity<Resource> generatePdfReemplazoCompleta(@PathVariable Integer facultadId,
                                                                  @PathVariable Integer tipoChequeraId,
@@ -89,6 +95,7 @@ public class ChequeraController {
         return responder(documento, "chequera.pdf");
     }
 
+    @RequierePermiso("sender.chequeras.generar")
     @GetMapping("/generateCuotaPdf/{facultadId}/{tipoChequeraId}/{chequeraSerieId}/{alternativaId}/{productoId}/{cuotaId}")
     public ResponseEntity<Resource> generateCuotaPdf(@PathVariable Integer facultadId,
                                                      @PathVariable Integer tipoChequeraId,
@@ -105,6 +112,7 @@ public class ChequeraController {
      * Documento del borrador (revisión previa a la emisión): mismo layout, con leyenda BORRADOR
      * visible, sin código de barras, sin enlace de pago y con número {@code S/N}.
      */
+    @RequierePermiso("sender.chequeras.generar")
     @GetMapping("/borrador/{borradorId}")
     public ResponseEntity<Resource> generateBorradorPdf(@PathVariable Long borradorId) throws FileNotFoundException {
         log.debug("\n\nProcessing ChequeraController.generateBorradorPdf {}\n\n", borradorId);
@@ -121,6 +129,7 @@ public class ChequeraController {
         return responder(documento, "borrador-chequera-" + borradorId + ".pdf");
     }
 
+    @RequierePermiso("sender.chequeras.enviar")
     @GetMapping("/sendChequera/{facultadId}/{tipoChequeraId}/{chequeraSerieId}/{alternativaId}/{copiaInformes}/{codigoBarras}")
     public ResponseEntity<String> sendChequera(@PathVariable Integer facultadId,
                                                @PathVariable Integer tipoChequeraId,
@@ -134,6 +143,7 @@ public class ChequeraController {
         return ResponseEntity.accepted().body(MENSAJE_ENCOLADO);
     }
 
+    @RequierePermiso("sender.chequeras.enviar")
     @GetMapping("/sendChequera/bulk/{facultadId}/{tipoChequeraId}/{chequeraSerieId}/{alternativaId}/{copiaInformes}/{codigoBarras}")
     public ResponseEntity<String> sendChequeraBulk(@PathVariable Integer facultadId,
                                                    @PathVariable Integer tipoChequeraId,
@@ -146,6 +156,7 @@ public class ChequeraController {
         return ResponseEntity.accepted().body(MENSAJE_ENCOLADO);
     }
 
+    @RequierePermiso("sender.chequeras.enviar")
     @GetMapping("/sendCuota/{chequeraCuotaId}")
     public ResponseEntity<String> sendCuota(@PathVariable Long chequeraCuotaId) {
         solicitudCuotaPublisher.publicar(chequeraCuotaId);

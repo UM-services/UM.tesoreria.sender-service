@@ -3,6 +3,7 @@
 [![Java](https://img.shields.io/badge/Java-25-red.svg)](https://www.java.com/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.2.0-brightgreen.svg)](https://spring.io/projects/spring-boot)
 [![Spring Cloud](https://img.shields.io/badge/Spring%20Cloud-2026.0.0-blue.svg)](https://spring.io/projects/spring-cloud)
+[![Spring Security](https://img.shields.io/badge/Spring%20Security-6DB33F.svg?logo=springsecurity&logoColor=white)](https://spring.io/projects/spring-security)
 [![OpenAPI](https://img.shields.io/badge/OpenAPI-3.3.0-lightblue.svg)](https://www.openapis.org/)
 [![OpenPDF](https://img.shields.io/badge/OpenPDF-4.0.0-yellow.svg)](https://github.com/LibrePDF/OpenPDF)
 [![Apache Kafka](https://img.shields.io/badge/Apache%20Kafka-231F20.svg?logo=apachekafka&logoColor=white)](https://kafka.apache.org/)
@@ -10,7 +11,7 @@
 [![Apache Maven](https://img.shields.io/badge/Apache%20Maven-C71A36.svg?logo=apachemaven&logoColor=white)](https://maven.apache.org/)
 [![JUnit 6](https://img.shields.io/badge/JUnit%206-6.0.3-25A162.svg?logo=junit5&logoColor=white)](https://junit.org/)
 [![Docker](https://img.shields.io/badge/Docker-2496ED.svg?logo=docker&logoColor=white)](https://www.docker.com/)
-[![Version](https://img.shields.io/badge/Version-3.0.1-success.svg)](https://github.com/UM-services/UM.tesoreria.sender-service/releases)
+[![Version](https://img.shields.io/badge/Version-3.1.0-success.svg)](https://github.com/UM-services/UM.tesoreria.sender-service/releases)
 
 Servicio encargado del envío de recibos y formularios de pago para la Tesorería de la Universidad de Mendoza.
 
@@ -37,6 +38,10 @@ Servicio encargado del envío de recibos y formularios de pago para la Tesorerí
 - Creación al arrancar de los topics propios (`notificacion-resultado`) y de los DLT (`send-chequera.DLT`, `send-cuota.DLT`, `send-correo.DLT`) con particiones y replicación configurables
 - Reintentos con backoff y derivación al DLT del topic cuando falla el procesamiento de un evento de Kafka
 - Remitente lógico (`CHEQUERA`, `RECIBO`, `NOTIFICACION`) resuelto por el servicio a partir de `app.mail.*`
+- Autenticación JWT obligatoria por defecto contra el JWKS de core (`issuer` y `audiences` validados); sólo quedan públicos `/actuator/health`, `/actuator/health/**` y `/error`
+- Autorización por permisos efectivos (`sender.chequeras.generar`, `sender.chequeras.enviar`, `sender.recibos.generar`, `sender.recibos.enviar`, `sender.mercadopago.consultar`, `sender.correo.enviar`): `@RequierePermiso` lo resuelve contra `/permisoEfectivo/usuario/{userId}` de core (caché de 60 s) o lo admite para tokens con `ROLE_SERVICE`
+- Propagación de `Authorization` en llamadas Feign y, sin request HTTP (Kafka/jobs), JWT de servicio por `client credentials` con audiencia del servicio destino
+- Actuator expone sólo `health,info` (probes habilitados, sin detalles) y Swagger/OpenAPI se habilita con `APP_SWAGGER_ENABLED=true`
 
 ## Requisitos
 
@@ -53,16 +58,27 @@ El servicio requiere las siguientes variables de entorno:
 spring.application.name=um.tesoreria.sender-service
 server.port=8080
 
-# Configuración de email
-app.mail.fromchequera=${MAIL_FROM_CHEQUERA}
-app.mail.fromrecibo=${MAIL_FROM_RECIBO}
-app.mail.fromnotificacion=${MAIL_FROM_NOTIFICACION}
-spring.mail.host=${MAIL_HOST}
-spring.mail.port=587
-spring.mail.username=${MAIL_USERNAME}
-spring.mail.password=${MAIL_PASSWORD}
-spring.mail.properties.mail.smtp.auth=true
-spring.mail.properties.mail.smtp.starttls.enable=true
+# Configuración de email (bootstrap.yml)
+app.mail.fromchequera=${APP_MAIL_FROMCHEQUERA:}
+app.mail.fromrecibo=${APP_MAIL_FROMRECIBO:}
+app.mail.fromnotificacion=${APP_MAIL_FROMNOTIFICACION:}
+app.mail.host=${APP_MAIL_HOST:}
+app.mail.username=${APP_MAIL_USERNAME:}
+app.mail.password=${APP_MAIL_PASSWORD:}
+
+# Logging y Swagger (opcional)
+app.logging=${APP_LOGGING:info}
+springdoc.api-docs.enabled=${APP_SWAGGER_ENABLED:false}
+springdoc.swagger-ui.enabled=${APP_SWAGGER_ENABLED:false}
+
+# Seguridad (defaults de SecurityConfiguration)
+# app.security.enabled=true
+# app.security.jwk-set-uri=http://tesoreria-core-service:8092/api/tesoreria/core/auth/jwks
+# app.security.issuer=tesoreria-core
+# app.security.audiences=tesoreria,tesoreria-sender-service
+# app.core.base-url=http://tesoreria-core-service:8092/api/tesoreria/core
+# APP_SERVICE_CLIENT_ID=
+# APP_SERVICE_CLIENT_SECRET=
 
 # Configuración de servicios
 um.tesoreria.core-service.url=http://core-service:8080
@@ -194,7 +210,8 @@ mvn -Dit.test=ReciboIntegracionIT verify
 
 ## Documentación
 
-La documentación de la API está disponible en:
+Swagger UI y OpenAPI están deshabilitados por defecto (`APP_SWAGGER_ENABLED=false`). Con
+`APP_SWAGGER_ENABLED=true` se habilitan en:
 - Swagger UI: http://localhost:8080/swagger-ui.html
 - OpenAPI: http://localhost:8080/v3/api-docs
 
