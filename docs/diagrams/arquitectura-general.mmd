@@ -44,6 +44,33 @@ graph TD
         SET["SenderSettings"]
     end
 
+    subgraph Seguridad["Seguridad (configuration/security)"]
+        JWT["JwtAuthenticationFilter (JWKS de core · issuer · audiences)"]
+        PERM["PermisoInterceptor + @RequierePermiso"]
+        PE["PermisoEvaluator (caché 60 s)"]
+        ST["ServiceTokenClient (client credentials)"]
+        FAUTH["FeignAuthorizationConfig (propaga Authorization o JWT de servicio)"]
+    end
+
+    JWT --> CC
+    JWT --> RC
+    JWT --> MC
+    JWT --> NC
+    JWT --> PERM
+    PERM --> PE
+    PE --> CORE
+    FAUTH --> ST
+    ST --> CORE
+    FAUTH -.-> DQ
+    FAUTH -.-> DBO
+    FAUTH -.-> DF
+    FAUTH -.-> DP
+    FAUTH -.-> DC
+    FAUTH -.-> DPP
+    FAUTH -.-> DV
+    FAUTH -.-> LEDGER
+    FAUTH -.-> MP
+
     CC --> CS
     CC --> PUB
     RC --> RS

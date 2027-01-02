@@ -1,5 +1,6 @@
 package um.tesoreria.sender.hexagonal.procesos.recibo.infrastructure.web.controller;
 
+import um.tesoreria.sender.configuration.security.RequierePermiso;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileNotFoundException;
@@ -26,12 +27,14 @@ public class ReciboController {
 
     private final ReciboService service;
 
+    @RequierePermiso("sender.recibos.generar")
     @GetMapping("/pdf/{facturacionElectronicaId}")
     public ResponseEntity<Resource> makePdf(@PathVariable Long facturacionElectronicaId)
             throws FileNotFoundException {
         return responder(service.generarPdf(facturacionElectronicaId), "recibo.pdf");
     }
 
+    @RequierePermiso("sender.recibos.enviar")
     @PostMapping("/enviar/{facturacionElectronicaId}")
     public ResponseEntity<ResultadoEnvioRecibo> enviar(@PathVariable Long facturacionElectronicaId) {
         return ResponseEntity.ok(service.enviar(facturacionElectronicaId));

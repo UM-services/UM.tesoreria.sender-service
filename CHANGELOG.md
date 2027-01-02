@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [3.1.0] - 2027-01-01
+
+### Added
+
+- **feat(security)**: autenticación JWT obligatoria por defecto (`app.security.enabled=true`) con `JwtAuthenticationFilter` y `JwtDecoder` contra el JWKS de core, validando `issuer` y `audiences`; las rutas públicas se limitan a `/actuator/health`, `/actuator/health/**` y `/error` ([JwtAuthenticationFilter.java], [SecurityConfiguration.java])
+- **feat(security)**: autorización por permisos efectivos con `@RequierePermiso` en los controllers de chequera, recibo, MercadoPago y notificación; `PermisoInterceptor` valida el permiso del usuario (o `ROLE_SERVICE` cuando el endpoint lo permite) contra `PermisoEvaluator`, que consulta `/permisoEfectivo/usuario/{userId}` en core con caché de 60 s ([RequierePermiso.java], [PermisoInterceptor.java], [PermisoEvaluator.java], [ChequeraController.java], [ReciboController.java], [MercadoPagoController.java], [CorreoController.java])
+- **feat(security)**: propagación de identidad en llamadas Feign con `FeignAuthorizationConfig`: reenvía el `Authorization` del request HTTP actual o, sin contexto de usuario (Kafka/jobs), obtiene un JWT de servicio por `client credentials` con `ServiceTokenClient` y audiencia del servicio destino ([FeignAuthorizationConfig.java], [ServiceTokenClient.java])
+- **feat(config)**: `app.mail.*` y `app.logging` pasan a leerse de variables de entorno (`APP_MAIL_*` con defaults vacíos y `APP_LOGGING` con default `info`); Actuator expone `health,info` con probes habilitados y `show-details: never`, y Springdoc/Swagger UI queda deshabilitado por defecto salvo `APP_SWAGGER_ENABLED=true` ([bootstrap.yml])
+- **test**: `src/test/resources/application.yml` deshabilita `app.security.enabled` para los tests ([application.yml])
+
+### Changed
+
+- **deps**: se agrega `spring-security-oauth2-jose` para validar JWT ([pom.xml])
+- **docs**: el diagrama de arquitectura general incluye la cadena de autenticación/autorización y la propagación de tokens en Feign ([arquitectura-general.mmd])
+
 ## [3.0.1] - 2026-12-28
 
 ### Changed
