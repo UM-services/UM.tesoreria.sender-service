@@ -1,5 +1,6 @@
 package um.tesoreria.sender.hexagonal.procesos.notificacion.infrastructure.web.controller;
 
+import um.tesoreria.sender.configuration.security.RequierePermiso;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,6 +18,7 @@ import um.tesoreria.sender.hexagonal.procesos.notificacion.infrastructure.web.ma
  * Punto de entrada genérico para correos sin documento adjunto. Los flujos con PDF (chequera,
  * recibo) tienen sus propios endpoints porque el sender debe generarlos.
  */
+@RequierePermiso("sender.correo.enviar")
 @RestController
 @RequestMapping("/api/tesoreria/sender/correo")
 @RequiredArgsConstructor
